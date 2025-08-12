@@ -29,6 +29,7 @@ using Tridion.Dxa.Framework.Mvc.Configuration;
 using Tridion.Dxa.Framework.Tridion.Extensions;
 using Tridion.Dxa.Framework.Tridion.Providers.Discovery;
 using Tridion.Dxa.Framework.Tridion.Providers.OAuth;
+using Tridion.Dxa.Framework.Common.Constants;
 
 namespace Tridion.Dxa.Framework
 {
@@ -50,7 +51,7 @@ namespace Tridion.Dxa.Framework
             // Configuration         
             services.Configure<DxaFrameworkOptions>(options =>
             {
-                configuration.GetSection("Dxa").Bind(options);
+                configuration.GetSection(ConfigurationKeys.Dxa).Bind(options);
             });
 
             services.AddSingleton<IDiscoveryClient, DiscoveryClient>();
@@ -93,7 +94,7 @@ namespace Tridion.Dxa.Framework
 
             services.Configure<DxaFrameworkOptions>(options =>
             {
-                configuration.GetSection("Dxa").Bind(options);
+                configuration.GetSection(ConfigurationKeys.Dxa).Bind(options);
             });
 
             services.AddSingleton<IDiscoveryClient, DiscoveryClient>();

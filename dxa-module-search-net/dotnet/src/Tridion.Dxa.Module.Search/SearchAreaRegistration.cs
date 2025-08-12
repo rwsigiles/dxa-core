@@ -2,12 +2,13 @@
 using Sdl.Web.Modules.Search.Models;
 using Tridion.Dxa.Framework.Mvc.Configuration;
 using Microsoft.AspNetCore.Builder;
+using Tridion.Dxa.Framework.Common.Constants;
 
 namespace Sdl.Web.Modules.Search
 {
     public class SearchAreaRegistration : AreaRegistration
     {
-        public override string AreaName => "Search";
+        public override string AreaName => AreaNames.Search;
 
         public override void Register(IEndpointRouteBuilder endpointRouteBuilder)
         {
@@ -16,7 +17,7 @@ namespace Sdl.Web.Modules.Search
                 name: $"{AreaName}_Default",
                 areaName: $"{AreaName}",
                 pattern: "{controller}/{action}/{id?}",
-                defaults: new { controller = "Search", action = "Entity" }
+                defaults: new { controller = ControllerNames.Search, action = ActionNames.Entity }
             );
 
             RegisterViewModels();

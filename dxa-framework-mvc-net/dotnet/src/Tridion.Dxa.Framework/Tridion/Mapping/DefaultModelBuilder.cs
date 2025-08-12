@@ -15,6 +15,7 @@ using Sdl.Web.Common.Models.Navigation;
 using Sdl.Web.DataModel;
 using Sdl.Web.Tridion.ContentManager;
 using MvcData = Sdl.Web.Common.Models.MvcData;
+using Tridion.Dxa.Framework.Common.Constants;
 
 namespace Sdl.Web.Tridion.Mapping
 {
@@ -894,7 +895,7 @@ namespace Sdl.Web.Tridion.Mapping
         protected virtual string PostProcessPageTitle(PageModelData pageModelData, Localization localization)
         {
             if (pageModelData.MvcData?.ViewName == "IncludePage") return pageModelData.Title;
-            IDictionary coreResources = localization.GetResources("core");
+            IDictionary coreResources = localization.GetResources(ResourceNames.Core);
 
             string title = pageModelData.Title;
             if (coreResources.Contains("core.defaultPageTitle"))

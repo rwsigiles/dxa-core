@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using Tridion.Dxa.Framework;
+using Tridion.Dxa.Framework.Common.Constants;
 
 namespace Sdl.Web.Common.Configuration
 {
@@ -106,17 +107,17 @@ namespace Sdl.Web.Common.Configuration
             NavigationProvider = (INavigationProvider)serviceProvider.GetService(typeof(INavigationProvider));
         }
 
-        public static string GetPageController() => "Page";
+        public static string GetPageController() => ControllerNames.Page;
 
-        public static string GetPageAction() => "Page";
+        public static string GetPageAction() => ActionNames.Page;
 
-        public static string GetRegionController() => "Region";
+        public static string GetRegionController() => ControllerNames.Region;
 
-        public static string GetRegionAction() => "Region";
+        public static string GetRegionAction() => ActionNames.Region;
 
-        public static string GetEntityController() => "Entity";
+        public static string GetEntityController() => ControllerNames.Entity;
 
-        public static string GetEntityAction() => "Entity";
+        public static string GetEntityAction() => ActionNames.Entity;
 
         public static string GetDefaultModuleName()
         {
@@ -127,11 +128,11 @@ namespace Sdl.Web.Common.Configuration
             .AddJsonFile("appsettings.json")
             .Build();
 
-            _dxaFrameworkOptions = configuration.GetSection("dxa")
+            _dxaFrameworkOptions = configuration.GetSection(ConfigurationKeys.Dxa)
                       .Get<DxaFrameworkOptions>();
 
             string defaultModuleSetting = _dxaFrameworkOptions.DefaultModule;
-            _defaultModuleName = string.IsNullOrEmpty(defaultModuleSetting) ? "Core" : defaultModuleSetting;
+            _defaultModuleName = string.IsNullOrEmpty(defaultModuleSetting) ? ModuleNames.Core : defaultModuleSetting;
             Log.Debug("Default Module Name: '{0}'", _defaultModuleName);
             return _defaultModuleName;
         }

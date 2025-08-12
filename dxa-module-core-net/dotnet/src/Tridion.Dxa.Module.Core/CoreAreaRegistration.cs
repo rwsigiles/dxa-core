@@ -3,12 +3,13 @@ using Sdl.Web.Common.Models;
 using Sdl.Web.Modules.Core.Models;
 using Tridion.Dxa.Framework.Mvc.Configuration;
 using Microsoft.AspNetCore.Builder;
+using Tridion.Dxa.Framework.Common.Constants;
 
 namespace Sdl.Web.Modules.Core
 {
     public class CoreAreaRegistration : AreaRegistration
     {
-        public override string AreaName => "Core";
+        public override string AreaName => AreaNames.Core;
 
         public override void Register(IEndpointRouteBuilder endpointRouteBuilder)
         {

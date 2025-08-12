@@ -8,6 +8,7 @@ using Sdl.Web.Common.Interfaces;
 using Sdl.Web.Common.Logging;
 using Sdl.Web.Common.Models;
 using System;
+using Tridion.Dxa.Framework.Common.Constants;
 
 namespace Sdl.Web.Mvc.Controllers
 {
@@ -41,16 +42,18 @@ namespace Sdl.Web.Mvc.Controllers
             string contentType;
             switch (type)
             {
-                case "json":
-                    contentType = "application/json";
+                case ContentTypes.JsonExtension:
+                    contentType = ContentTypes.Json;
                     break;
-                case "xml":
-                case "rss":
-                case "atom":
-                    contentType = type.Equals("xml") ? "text/xml" : String.Format("application/{0}+xml", type);
+                case ContentTypes.XmlExtension:
+                case ContentTypes.RssExtension:
+                case ContentTypes.AtomExtension:
+                    contentType = type.Equals(ContentTypes.XmlExtension) 
+                        ? ContentTypes.Xml 
+                        : $"{ContentTypes.ApplicationXmlPrefix}{type}+xml";
                     break;
                 default:
-                    contentType = "text/" + type;
+                    contentType = $"{ContentTypes.TextPrefix}{type}";
                     break;
             }
             return Content(rawContent, contentType);

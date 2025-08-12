@@ -11,6 +11,7 @@ using Sdl.Web.DataModel;
 using Microsoft.Extensions.Configuration;
 
 using Tridion.Dxa.Framework;
+using Tridion.Dxa.Framework.Common.Constants;
 
 namespace Sdl.Web.Tridion.Mapping
 {
@@ -53,7 +54,7 @@ namespace Sdl.Web.Tridion.Mapping
                     .AddJsonFile("appsettings.json")
                     .Build();
 
-                    _dxaFrameworkOptions = configuration.GetSection("dxa")
+                    _dxaFrameworkOptions = configuration.GetSection(ConfigurationKeys.Dxa)
                       .Get<DxaFrameworkOptions>();
 
                     if (_dxaFrameworkOptions.ModelBuilderPipelineConfig == null)

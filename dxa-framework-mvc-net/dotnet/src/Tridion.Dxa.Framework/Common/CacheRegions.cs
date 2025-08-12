@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.Configuration;
 using System;
 using Tridion.Dxa.Framework;
+using Tridion.Dxa.Framework.Common.Constants;
 //using System.Web.Configuration;
 
 namespace Sdl.Web.Common
@@ -53,7 +54,7 @@ namespace Sdl.Web.Common
            .AddJsonFile("appsettings.json")
            .Build();
 
-            _dxaFrameworkOptions = configuration.GetSection("dxa")
+            _dxaFrameworkOptions = configuration.GetSection(ConfigurationKeys.Dxa)
                       .Get<DxaFrameworkOptions>();
             string cachingSetting = _dxaFrameworkOptions.Caching.ViewModelCaching.ToString();
             IsViewModelCachingEnabled = !string.IsNullOrEmpty(cachingSetting) && cachingSetting.Equals("true", StringComparison.InvariantCultureIgnoreCase);

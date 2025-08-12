@@ -10,6 +10,7 @@ using Sdl.Web.Common.Configuration;
 using Sdl.Web.Mvc.Formats;
 using Tridion.Dxa.Framework.Mvc.Configuration;
 using Tridion.Dxa.Framework.Tridion.Extensions;
+using Tridion.Dxa.Framework.Common.Constants;
 
 namespace Tridion.Dxa.Framework
 {
@@ -46,9 +47,9 @@ namespace Tridion.Dxa.Framework
             app.UseMiddleware<DxaMiddleware>();
 
             // Register data formatters
-            DataFormatters.Formatters.Add("json", new JsonFormatter());
-            DataFormatters.Formatters.Add("rss", new RssFormatter());
-            DataFormatters.Formatters.Add("atom", new AtomFormatter());
+            DataFormatters.Formatters.Add(DataFormats.Json, new JsonFormatter());
+            DataFormatters.Formatters.Add(DataFormats.Rss, new RssFormatter());
+            DataFormatters.Formatters.Add(DataFormats.Atom, new AtomFormatter());
 
             return app;
         }
@@ -78,9 +79,9 @@ namespace Tridion.Dxa.Framework
             app.UseMiddleware<DxaMiddleware>();
 
             // Register data formatters
-            DataFormatters.Formatters.Add("json", new JsonFormatter());
-            DataFormatters.Formatters.Add("rss", new RssFormatter());
-            DataFormatters.Formatters.Add("atom", new AtomFormatter());
+            DataFormatters.Formatters.Add(DataFormats.Json, new JsonFormatter());
+            DataFormatters.Formatters.Add(DataFormats.Rss, new RssFormatter());
+            DataFormatters.Formatters.Add(DataFormats.Atom, new AtomFormatter());
 
             return app;
         }

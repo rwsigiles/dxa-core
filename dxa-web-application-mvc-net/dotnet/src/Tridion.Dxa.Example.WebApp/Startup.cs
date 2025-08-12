@@ -31,6 +31,7 @@ using Tridion.Dxa.Framework.Mvc.Configuration;
 using Tridion.Dxa.Framework.Mvc.OutputCache;
 using Tridion.Dxa.Framework.Tridion.Extensions;
 using StackExchange.Redis;
+using Tridion.Dxa.Framework.Common.Constants;
 
 namespace Tridion.Dxa.Example.WebApp
 {
@@ -201,80 +202,80 @@ namespace Tridion.Dxa.Example.WebApp
                 // XPM blank page
                 endpoints.MapAreaControllerRoute(
                     name: "Core_Blank",
-                    areaName: "Core",
+                    areaName: AreaNames.Core,
                     pattern: "se_blank.html",
-                    defaults: new { controller = "Page", action = "Blank" });
+                    defaults: new { controller = ControllerNames.Page, action = ActionNames.Blank });
 
                 // Navigation JSON
                 endpoints.MapAreaControllerRoute(
                     name: "Core_Navigation",
-                    areaName: "Core",
+                    areaName: AreaNames.Core,
                     pattern: "navigation.json",
-                    defaults: new { controller = "Navigation", action = "SiteMapJson" });
+                    defaults: new { controller = ControllerNames.Navigation, action = ActionNames.SiteMapJson });
 
                 endpoints.MapAreaControllerRoute(
                     name: "Core_Navigation_loc",
-                    areaName: "Core",
+                    areaName: AreaNames.Core,
                     pattern: "{localization}/navigation.json",
-                    defaults: new { controller = "Navigation", action = "SiteMapJson" });
+                    defaults: new { controller = ControllerNames.Navigation, action = ActionNames.SiteMapJson });
 
                 // Google Site Map
                 endpoints.MapAreaControllerRoute(
                     name: "Core_Sitemap",
-                    areaName: "Core",
+                    areaName: AreaNames.Core,
                     pattern: "sitemap.xml",
-                    defaults: new { controller = "Navigation", action = "SiteMapXml" });
+                    defaults: new { controller = ControllerNames.Navigation, action = ActionNames.SiteMapXml });
 
                 endpoints.MapAreaControllerRoute(
                     name: "Core_Sitemap_Loc",
-                    areaName: "Core",
+                    areaName: AreaNames.Core,
                     pattern: "{localization}/sitemap.xml",
-                    defaults: new { controller = "Navigation", action = "SiteMapXml" });
+                    defaults: new { controller = ControllerNames.Navigation, action = ActionNames.SiteMapXml });
 
                 // Navigation subtree
                 endpoints.MapControllerRoute(
                     name: "NavSubtree",
                     pattern: "api/navigation/subtree/{sitemapItemId?}",
-                    defaults: new { controller = "Navigation", action = "GetNavigationSubtree" });
+                    defaults: new { controller = ControllerNames.Navigation, action = ActionNames.GetNavigationSubtree });
 
                 endpoints.MapControllerRoute(
                     name: "NavSubtree_Loc",
                     pattern: "{localization}/api/navigation/subtree/{sitemapItemId?}",
-                    defaults: new { controller = "Navigation", action = "GetNavigationSubtree" });
+                    defaults: new { controller = ControllerNames.Navigation, action = ActionNames.GetNavigationSubtree });
 
                 // For resolving ids to urls
                 endpoints.MapAreaControllerRoute(
                     name: "Core_Resolve",
-                    areaName: "Core",
+                    areaName: AreaNames.Core,
                     pattern: "resolve/{**itemId}",
-                    defaults: new { controller = "Page", action = "Resolve" });
+                    defaults: new { controller = ControllerNames.Page, action = ActionNames.Resolve });
 
                 endpoints.MapAreaControllerRoute(
                     name: "Core_Resolve_Loc",
-                    areaName: "Core",
+                    areaName: AreaNames.Core,
                     pattern: "{localization}/resolve/{**itemId}",
-                    defaults: new { controller = "Page", action = "Resolve" });
+                    defaults: new { controller = ControllerNames.Page, action = ActionNames.Resolve });
 
                 // Admin routes
-                if (configuration.GetValue<bool>("Dxa:AdminRefreshEnabled"))
+                if (configuration.GetValue<bool>($"{ConfigurationKeys.Dxa}:AdminRefreshEnabled"))
                 {
                     endpoints.MapControllerRoute(
                         name: "Core_Admin",
-                        pattern: "admin/{action=Refresh}",
-                        defaults: new { controller = "Admin" });
+                        pattern: "admin/{action=" + ActionNames.Refresh + "}",
+                        defaults: new { controller = ControllerNames.Admin });
 
                     endpoints.MapControllerRoute(
                         name: "Core_Admin_Loc",
-                        pattern: "{localization}/admin/{action=Refresh}",
-                        defaults: new { controller = "Admin" });
+                        pattern: "{localization}/admin/{action=" + ActionNames.Refresh + "}",
+                        defaults: new { controller = ControllerNames.Admin });
                 }
 
                 // Tridion Page Route (catch-all)
                 endpoints.MapAreaControllerRoute(
                     name: "Core_Page",
-                    areaName: "Core",
+                    areaName: AreaNames.Core,
                     pattern: "{**pageUrl}",
-                    defaults: new { controller = "Page", action = "Page" });
+                    defaults: new { controller = ControllerNames.Page, action = ActionNames.Page });
 
                 // DXA endpoints and default route
                 endpoints.ConfigureDxaEndpoints(serviceProvider);
