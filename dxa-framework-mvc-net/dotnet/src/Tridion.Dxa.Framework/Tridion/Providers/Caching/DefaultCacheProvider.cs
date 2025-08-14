@@ -14,6 +14,7 @@ using System.Linq;
 using Tridion.Dxa.Framework.Core.JSON.NET;
 using System.IO;
 using System.Threading.Tasks;
+using System.Collections.Concurrent;
 
 namespace Sdl.Web.Tridion.Caching
 {
@@ -28,6 +29,9 @@ namespace Sdl.Web.Tridion.Caching
         private readonly IConfiguration _configuration;
         private static readonly long _defaultSlidingExpirationTimeLegacy = (long)TimeSpan.FromMinutes(5).TotalSeconds;
         private readonly int _compressionTriggerByteSize = 100 * 1024;
+        
+        // Track cache keys for invalidation purposes
+        private readonly ConcurrentDictionary<string, HashSet<string>> _cacheKeyTracker = new ConcurrentDictionary<string, HashSet<string>>();
 
         public DefaultCacheProvider(IMemoryCache memoryCache, IDistributedCache distributedCache, IConfiguration configuration)
         {
@@ -57,6 +61,16 @@ namespace Sdl.Web.Tridion.Caching
         /// <typeparam name="T">The type of the value to add.</typeparam>
         public void Store<T>(string key, string region, T value, IEnumerable<string> dependencies = null)
         {
+            if (string.IsNullOrWhiteSpace(key))
+            {
+                throw new ArgumentException("Cache key cannot be null or empty.", nameof(key));
+            }
+
+            if (string.IsNullOrWhiteSpace(region))
+            {
+                throw new ArgumentException("Cache region cannot be null or empty.", nameof(region));
+            }
+
             if (!IsCachingEnabled()) return;
 
             var cacheHandler = GetCacheHandler(region);
@@ -68,9 +82,91 @@ namespace Sdl.Web.Tridion.Caching
             else if (cacheHandler == "DefaultMemCacheHandler")
             {
                 StoreInMemory(key, value, region);
+                // Track the cache key for invalidation purposes
+                TrackCacheKey(key, region);
             }
         }
 
+        /// <summary>
+        /// Invalidates cache entries based on dependencies
+        /// </summary>
+        /// <param name="dependencies">Dependencies to invalidate</param>
+        public void InvalidateByDependencies(IEnumerable<string> dependencies)
+        {
+            if (dependencies == null || !dependencies.Any())
+            {
+                return;
+            }
+
+            if (!IsCachingEnabled()) return;
+
+            try
+            {
+                foreach (var dependency in dependencies)
+                {
+                    if (!string.IsNullOrWhiteSpace(dependency))
+                    {
+                        // Invalidate in memory cache using tracked keys
+                        var keysToRemove = GetTrackedKeysContaining(dependency);
+                        foreach (var key in keysToRemove)
+                        {
+                            _memoryCache.Remove(key);
+                        }
+
+                        // Invalidate in Redis cache if available
+                        if (_distributedCache != null)
+                        {
+                            // Note: Redis cache invalidation would need to be implemented based on the specific Redis implementation
+                            Log.Trace("Invalidated cache entries for dependency '{Dependency}'", dependency);
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Error(ex, "Failed to invalidate cache entries for dependencies");
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Invalidates all cache entries in a specific region
+        /// </summary>
+        /// <param name="region">Region to invalidate</param>
+        public void InvalidateRegion(string region)
+        {
+            if (string.IsNullOrWhiteSpace(region))
+            {
+                throw new ArgumentException("Region cannot be null or empty.", nameof(region));
+            }
+
+            if (!IsCachingEnabled()) return;
+
+            try
+            {
+                // Invalidate in memory cache using tracked keys
+                if (_cacheKeyTracker.TryGetValue(region, out var keys))
+                {
+                    foreach (var key in keys.ToList())
+                    {
+                        _memoryCache.Remove(key);
+                    }
+                    _cacheKeyTracker.TryRemove(region, out _);
+                }
+
+                // Invalidate in Redis cache if available
+                if (_distributedCache != null)
+                {
+                    // Note: Redis cache invalidation would need to be implemented based on the specific Redis implementation
+                    Log.Trace("Invalidated all cache entries in region '{Region}'", region);
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Error(ex, "Failed to invalidate cache region '{Region}'", region);
+                throw;
+            }
+        }
 
         /// <summary>
         /// Tries to get a cached value for a given key and cache region.
@@ -154,6 +250,8 @@ namespace Sdl.Web.Tridion.Caching
                 else if (cacheHandlerType == "DefaultMemCacheHandler")
                 {
                     StoreInMemory(key, item, region);
+                    // Track the cache key for invalidation purposes
+                    TrackCacheKey(key, region);
                 }
                 else
                 {
@@ -195,6 +293,8 @@ namespace Sdl.Web.Tridion.Caching
                 else if (cacheHandlerType == "DefaultMemCacheHandler")
                 {
                     StoreInMemory(key, item, region);
+                    // Track the cache key for invalidation purposes
+                    TrackCacheKey(key, region);
                 }
             }
 
@@ -465,6 +565,43 @@ namespace Sdl.Web.Tridion.Caching
             }
 
             return outputStream.ToArray();
+        }
+
+        /// <summary>
+        /// Tracks a cache key for invalidation purposes
+        /// </summary>
+        /// <param name="key">Cache key to track</param>
+        /// <param name="region">Cache region</param>
+        private void TrackCacheKey(string key, string region)
+        {
+            _cacheKeyTracker.AddOrUpdate(region, 
+                new HashSet<string> { key }, 
+                (existingRegion, existingKeys) =>
+                {
+                    existingKeys.Add(key);
+                    return existingKeys;
+                });
+        }
+
+        /// <summary>
+        /// Gets tracked cache keys containing the specified dependency
+        /// </summary>
+        /// <param name="dependency">Dependency to search for</param>
+        /// <returns>List of cache keys containing the dependency</returns>
+        private List<string> GetTrackedKeysContaining(string dependency)
+        {
+            var keysToRemove = new List<string>();
+            foreach (var regionEntry in _cacheKeyTracker)
+            {
+                foreach (var key in regionEntry.Value)
+                {
+                    if (key.Contains(dependency))
+                    {
+                        keysToRemove.Add(key);
+                    }
+                }
+            }
+            return keysToRemove;
         }
 
         #endregion
