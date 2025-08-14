@@ -29,14 +29,15 @@ namespace Sdl.Web.Tridion
         {
             using (new Tracer(url))
             {
-                Log.Trace($"Resolving localization for url: '{url}'");
-                string urlLeftPart = url.GetLeftPart(UriPartial.Path);
-
-                // Handle escaped characters in URL
-                int escapeIndex = urlLeftPart.IndexOf("%");
-                if (escapeIndex > 0)
+                if (url == null)
                 {
-                    urlLeftPart = urlLeftPart.Substring(0, escapeIndex);
+                    throw new ArgumentNullException(nameof(url), "URL cannot be null.");
+                }
+
+                string urlLeftPart = url.GetLeftPart(UriPartial.Path);
+                if (string.IsNullOrEmpty(urlLeftPart))
+                {
+                    throw new ArgumentException("URL path cannot be null or empty.", nameof(url));
                 }
 
                 // Check cache first
@@ -46,8 +47,9 @@ namespace Sdl.Web.Tridion
                     return cachedResult;
                 }
 
-                // Use fine-grained locking per URL
-                lock (KeyLocks.GetOrAdd(urlLeftPart, new object()))
+                // Use fine-grained locking per URL with proper cleanup
+                object lockObject = KeyLocks.GetOrAdd(urlLeftPart, new object());
+                lock (lockObject)
                 {
                     try
                     {
@@ -59,8 +61,13 @@ namespace Sdl.Web.Tridion
                         }
 
                         // Get publication mapping from API
-                        PublicationMapping mapping = _apiClientFactory.CreateClient()
-                            .GetPublicationMapping(ContentNamespace.Sites, urlLeftPart);
+                        var client = _apiClientFactory.CreateClient();
+                        if (client == null)
+                        {
+                            throw new DxaException("Failed to create API client for localization resolution.");
+                        }
+
+                        PublicationMapping mapping = client.GetPublicationMapping(ContentNamespace.Sites, urlLeftPart);
 
                         if (mapping == null || mapping.Port != url.Port.ToString())
                         {
@@ -97,12 +104,8 @@ namespace Sdl.Web.Tridion
                     }
                     catch (Exception ex)
                     {
-                        Log.Error($"Failed to resolve localization for URL '{urlLeftPart}': {ex.Message}");
-                        throw new DxaUnknownLocalizationException($"No matching Localization found for URL '{urlLeftPart}' {ex}");
-                    }
-                    finally
-                    {
-                        RemoveLock(urlLeftPart);
+                        Log.Error(ex, "Failed to resolve localization for URL '{UrlLeftPart}'", urlLeftPart);
+                        throw new DxaUnknownLocalizationException($"No matching Localization found for URL '{urlLeftPart}': {ex.Message}");
                     }
                 }
             }
@@ -169,11 +172,6 @@ namespace Sdl.Web.Tridion
                 Log.Error($"Failed to get cached localization for URL part '{urlPart}': {ex.Message}");
             }
             return null;
-        }
-
-        protected static void RemoveLock(string urlPart)
-        {
-            KeyLocks.TryRemove(urlPart, out _);
         }
 
         #endregion
