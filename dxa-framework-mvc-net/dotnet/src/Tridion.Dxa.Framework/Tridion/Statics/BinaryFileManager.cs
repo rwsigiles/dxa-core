@@ -199,23 +199,52 @@ namespace Sdl.Web.Tridion.Statics
                         if (imgFormat != null) buffer = ResizeImage(buffer, dimensions, imgFormat);
                     }
 
-                    lock (NamedLocker.GetLock(physicalPath))
+                    WriteLocalFile(physicalPath, buffer);
+                }
+                catch (Exception ex)
+                {
+                    Log.Error(ex, "Failed to write binary to file {PhysicalPath}", physicalPath);
+                    throw;
+                }
+            }
+        }
+
+        private static void WriteLocalFile(string physicalPath, byte[] buffer)
+        {
+            using (new Tracer(physicalPath, buffer.Length))
+            {
+                try
+                {
+                    // Ensure directory exists
+                    string directory = Path.GetDirectoryName(physicalPath);
+                    if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
                     {
-                        using (FileStream fileStream = new FileStream(physicalPath, FileMode.Create,
-                            FileAccess.ReadWrite, FileShare.ReadWrite))
-                        {
-                            fileStream.Write(buffer, 0, buffer.Length);
-                        }
+                        Directory.CreateDirectory(directory);
                     }
 
-                    NamedLocker.RemoveLock(physicalPath);
+                    object lockObject = NamedLocker.GetLock(physicalPath);
+                    lock (lockObject)
+                    {
+                        try
+                        {
+                            using (FileStream fileStream = new FileStream(physicalPath, FileMode.Create,
+                                FileAccess.ReadWrite, FileShare.ReadWrite))
+                            {
+                                fileStream.Write(buffer, 0, buffer.Length);
+                            }
+                        }
+                        catch (IOException ex)
+                        {
+                            Log.Warn(ex.ToString(), "Cannot write to {PhysicalPath}. This can happen sporadically, let the next thread handle this.", physicalPath);
+                            Thread.Sleep(1000);
+                            throw;
+                        }
+                    }
                 }
-                catch (IOException)
+                catch (Exception ex)
                 {
-                    // file possibly accessed by a different thread in a different process, locking failed
-                    Log.Warn("Cannot write to {0}. This can happen sporadically, let the next thread handle this.", physicalPath);
-                    Thread.Sleep(1000);
-                    memoryStream = new MemoryStream(buffer);
+                    Log.Error(ex, "Failed to write local file {PhysicalPath}", physicalPath);
+                    throw;
                 }
             }
         }
@@ -226,14 +255,24 @@ namespace Sdl.Web.Tridion.Statics
             {
                 try
                 {
-                    // file got unpublished
-                    File.Delete(physicalPath);
-                    NamedLocker.RemoveLock(physicalPath);
+                    object lockObject = NamedLocker.GetLock(physicalPath);
+                    lock (lockObject)
+                    {
+                        // file got unpublished
+                        if (File.Exists(physicalPath))
+                        {
+                            File.Delete(physicalPath);
+                        }
+                    }
                 }
-                catch (IOException)
+                catch (IOException ex)
                 {
-                    // file probabaly accessed by a different thread in a different process
-                    Log.Warn("Cannot delete '{0}'. This can happen sporadically, let the next thread handle this.", physicalPath);
+                    // file probably accessed by a different thread in a different process
+                    Log.Warn(ex.ToString(), "Cannot delete '{PhysicalPath}'. This can happen sporadically, let the next thread handle this.", physicalPath);
+                }
+                catch (Exception ex)
+                {
+                    Log.Error(ex, "Failed to cleanup local file {PhysicalPath}", physicalPath);
                 }
             }
         }
